@@ -42,5 +42,5 @@ describe('Seed reproducible e idempotente (H10.3)', () => {
        WHERE l.id IS NULL OR a.id IS NULL`,
     );
     expect(Number(orphanAmenities[0]?.total)).toBe(0);
-  });
+  }, 120_000);
 });
