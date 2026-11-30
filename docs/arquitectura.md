@@ -98,3 +98,18 @@ flowchart LR
   P -->|SQL parametrizado| D[(PostgreSQL)]
   R -. usa .-> S[shared/<br/>structures · algorithms · logger]
 ```
+
+## Configuración por entorno, modo DEBUG y build de producción (H2.2 · H2.3)
+
+### Entorno y logs de depuración (`H2.2`)
+
+- **`src/shared/config.ts`** es el único punto que lee las variables de entorno (`NODE_ENV`, `PORT`, `DEBUG`, `DATABASE_URL`) mediante `loadEnvConfig()` y `loadConfig()`, con valores por defecto seguros para desarrollo (`NODE_ENV=development`, `PORT=3000`).
+- **`src/shared/logger.ts`** toma su configuración de `loadEnvConfig()` al iniciar: cuando `NODE_ENV=production`, `debug` se fuerza a `false` (incluso si `DEBUG=true` está definido) para que ningún log `DEBUG` aparezca en producción, mientras `logger.info` y `logger.error` siguen funcionando.
+
+> **Analogía con `#ifdef` en C:** activar o silenciar `logger.debug(...)` según `NODE_ENV` cumple el mismo papel que `#ifdef DEBUG` en C: el nivel de depuración se incluye o se excluye según el entorno. La diferencia fundamental es el momento en que se decide: en C el preprocesador evalúa `#ifdef` en **tiempo de compilación** (el código excluido no entra al binario), mientras que aquí se evalúa en **tiempo de ejecución al arrancar** el servidor, permitiendo desplegar el mismo código en desarrollo y producción cambiando únicamente las variables de entorno.
+
+### Build de producción y CI (`H2.3`)
+
+- **`npm run build`** ejecuta `vite build` (`vite.config.ts`) y genera `dist/web/` con el frontend compilado (`index.html`, CSS y JS). Cuando `dist/web/` existe, `src/app/create-app.ts` lo sirve automáticamente como archivos estáticos.
+- **`dist/` no se sube al repositorio** (está ignorada en `.gitignore`).
+- **CI en GitHub Actions:** el workflow `.github/workflows/ci.yml` (job `calidad`, paso `run: npm run build`) genera `dist/` en cada push a `main` y en cada Pull Request para comprobar que el empaquetado de producción termina sin errores.
