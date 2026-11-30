@@ -1,57 +1,72 @@
 # Arquitectura · Screaming architecture
 
 Este proyecto usa **screaming architecture** (arquitectura que grita): al abrir `src/` se entiende
-**de qué trata el producto**, no con qué tecnología está hecho. Cada carpeta de primer nivel es una
-**funcionalidad del negocio**, y cada funcionalidad contiene todo lo suyo: modelo, SQL, API y pantalla.
+**de qué trata el producto** (**Quedate**, plataforma de alquiler vacacional), no con qué tecnología
+está hecho. Cada carpeta de primer nivel es una **funcionalidad del negocio**, y cada funcionalidad
+contiene todo lo suyo: modelo, SQL, API y pantalla.
 
 > El término viene de Robert C. Martin: así como el plano de una casa "grita" *cocina*, *dormitorio*,
-> *baño*, la estructura de un sistema debe gritar *ventas*, *inventario*, *clientes*, no
+> *baño*, la estructura de un sistema debe gritar *listings*, *bookings*, *users*, no
 > *controllers*, *models*, *services*.
 
-## Estructura
+## Estructura actual de `src/`
 
 ```
 src/
-├── tasks/                  ← FUNCIONALIDAD de ejemplo: reemplázala por las tuyas
-│   ├── task.model.ts       tipos + validación Zod (los usan la API y el frontend)
-│   ├── task.repository.ts  SQL escrito a mano y parametrizado
-│   ├── task.routes.ts      endpoints HTTP de la funcionalidad
-│   ├── task.api.ts         llamadas del frontend a esos endpoints
-│   └── task.view.ts        pantalla (DOM)
-├── shared/                 ← lo técnico y reutilizable, sin reglas de ningún negocio
+├── listings/                 ← Alojamientos (implementada en Sprint 2)
+│   ├── listing.model.ts      tipos compartidos + esquemas Zod (contrato API / DB / frontend)
+│   ├── listing.repository.ts SQL escrito a mano y parametrizado ($1, $2...)
+│   ├── listing.routes.ts     endpoints HTTP de la funcionalidad (/api/listings)
+│   ├── listing.api.ts        llamadas del frontend a esos endpoints
+│   └── listing.view.ts       pantalla mínima en TypeScript + DOM
+├── shared/                   ← Lo técnico y reutilizable, sin reglas de ningún negocio
 │   ├── config.ts  db.ts  logger.ts  http-client.ts  operation-log.ts
-│   ├── structures/         tus estructuras de datos (E3): pila, lista, cola, tabla hash
-│   └── algorithms/         tus algoritmos (E4): ordenamiento, búsqueda, benchmark
-└── app/                    ← arranque: conecta las funcionalidades
-    ├── server.ts           arranca la API y maneja las señales (SIGINT, SIGTERM)
-    ├── create-app.ts       monta las rutas de cada funcionalidad
-    └── web/                index.html, main.ts (arranca las pantallas), styles.css
+│   ├── structures/           estructuras de datos propias (E3): pila, lista, cola, tabla hash
+│   └── algorithms/           algoritmos propios (E4): ordenamiento, búsqueda, benchmark
+└── app/                      ← Arranque: conecta las funcionalidades
+    ├── server.ts             arranca la API y maneja las señales (SIGINT, SIGTERM)
+    ├── create-app.ts         monta las rutas de cada funcionalidad
+    └── web/                  index.html, main.ts (arranca las pantallas), styles.css
 ```
 
-## Cómo se ve en un producto real
+## Funcionalidades del negocio en Quedate
 
-Ejemplo, proyecto 1 · *Punto de venta para bodega*:
+| Funcionalidad | Estado | Responsabilidad |
+| --- | --- | --- |
+| `listings` | Implementada (base en Sprint 2) | Catálogo de alojamientos, detalle, precios, ubicación y capacidad |
+| `bookings` | Prevista (siguientes sprints) | Reservas, rangos de fechas y control de disponibilidad |
+| `users` | Prevista (siguientes sprints) | Registro, inicio de sesión y roles (`huesped`, `anfitrion`, `admin`) |
+| `reviews` | Prevista (siguientes sprints) | Reseñas y puntuaciones de huéspedes sobre alojamientos |
+| `favorites` | Prevista (siguientes sprints) | Lista de alojamientos guardados por cada huésped |
 
-```
-src/
-├── products/      catálogo, código de barras, precios
-├── inventory/     existencias, entradas, ajustes
-├── sales/         venta, carrito, deshacer (usa shared/structures/stack.ts)
-├── customers/     clientes y su historial
-├── reports/       reporte de ventas con JOIN y gráfico en Canvas
-├── auth/          registro, inicio de sesión y roles
-├── shared/
-└── app/
-```
+> Las funcionalidades previstas aún no tienen carpeta en `src/` porque `tests/unit/architecture.test.ts`
+> exige que toda carpeta de funcionalidad defina su `*.model.ts`. Se crearán a medida que se implementen.
 
-Sin leer una línea de código se sabe que es un sistema de ventas. Con capas técnicas
-(`controllers/`, `models/`, `services/`) podría ser cualquier cosa.
+## Por qué desapareció `src/tasks/`
 
-## Reglas
+La plantilla inicial incluía `src/tasks/` como funcionalidad de ejemplo para mostrar el patrón de
+cinco archivos (`*.model.ts`, `*.repository.ts`, `*.routes.ts`, `*.api.ts`, `*.view.ts`) y cómo
+conectarlo en `src/app/`. En el Sprint 2 (H2.1) se eliminó `src/tasks/` junto con sus rutas y
+pruebas de ejemplo y se reemplazó por `src/listings/`, de modo que `src/` refleje exclusivamente
+el dominio real de Quedate.
+
+## Qué hace cada archivo del patrón
+
+- **`*.model.ts`**: define los tipos TypeScript compartidos (entre backend y frontend) y los
+  esquemas Zod de validación. Es la única fuente de verdad para el contrato de la funcionalidad.
+- **`*.repository.ts`**: único lugar donde se escribe SQL para la funcionalidad. Todas las
+  consultas se escriben a mano y son parametrizadas (`$1`, `$2`…).
+- **`*.routes.ts`**: router de Express. Valida parámetros y cuerpo con Zod, llama al repositorio y
+  devuelve el código HTTP correspondiente.
+- **`*.api.ts`**: cliente HTTP del frontend que consume los endpoints de la funcionalidad usando
+  `shared/http-client.ts` y los tipos de `*.model.ts`.
+- **`*.view.ts`**: lógica de interfaz (TypeScript + DOM, sin framework) montada desde `src/app/web/main.ts`.
+
+## Reglas de dependencia
 
 | Regla | Por qué |
 | --- | --- |
-| Una carpeta por funcionalidad, con nombre del negocio en inglés y en plural (`sales`, `appointments`) | La estructura cuenta qué hace el producto |
+| Una carpeta por funcionalidad, con nombre del negocio en inglés y en plural (`listings`, `bookings`) | La estructura cuenta qué hace el producto |
 | Cada funcionalidad tiene su `*.model.ts` | Sus tipos son el contrato entre API, base de datos y pantalla |
 | Prohibidas en `src/` las carpetas por capa técnica: `controllers`, `models`, `services`, `routes`, `views`, `utils`, `lib`, `server`, `web`… | Repartirían una funcionalidad en cinco lugares |
 | `shared/` no importa nada de ninguna funcionalidad | Lo compartido no puede depender del negocio |
@@ -60,17 +75,17 @@ Sin leer una línea de código se sabe que es un sistema de ventas. Con capas t�
 | Las migraciones viven en `db/migrations/` | PostgreSQL necesita un único orden de migraciones |
 
 `tests/unit/architecture.test.ts` comprueba estas reglas en cada `npm test` y en la CI. Si alguien crea
-`src/controllers/`, la CI queda en rojo.
+`src/controllers/` o rompe una regla de importación, la CI queda en rojo.
 
 ## Cómo agregar una funcionalidad nueva
 
-1. Crea la carpeta: `src/sales/`.
-2. `sale.model.ts`: tipos y esquema Zod.
-3. Migración `db/migrations/00N_sales.sql` con sus tablas.
-4. `sale.repository.ts`: el SQL.
-5. `sale.routes.ts`: los endpoints. Móntalos en `src/app/create-app.ts`: `app.use('/api/sales', …)`.
-6. `sale.api.ts` y `sale.view.ts`: la pantalla. Arráncala en `src/app/web/main.ts`.
-7. Pruebas en `tests/integration/sales.api.test.ts`.
+1. Crea la carpeta: `src/bookings/`.
+2. `booking.model.ts`: tipos y esquemas Zod.
+3. Si requiere cambios de esquema, crea una migración nueva `db/migrations/00N_descripcion.sql`.
+4. `booking.repository.ts`: el SQL parametrizado.
+5. `booking.routes.ts`: los endpoints. Móntalos en `src/app/create-app.ts`: `app.use('/api/bookings', …)`.
+6. `booking.api.ts` y `booking.view.ts`: la pantalla. Arráncala en `src/app/web/main.ts`.
+7. Pruebas unitarias en `tests/unit/` y de integración en `tests/integration/`.
 
 ## Diagrama
 
@@ -83,5 +98,3 @@ flowchart LR
   P -->|SQL parametrizado| D[(PostgreSQL)]
   R -. usa .-> S[shared/<br/>structures · algorithms · logger]
 ```
-
-Actualiza esta sección con las funcionalidades de tu producto (historia H2.1).
