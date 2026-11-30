@@ -157,6 +157,20 @@ Notas de diseño:
 - Las contraseñas se guardan como hash, nunca en texto plano.
 - Las semillas del proyecto cargan ciudades reales de Venezuela (Caracas, Valencia, Maracay, Mérida, Margarita, Los Roques) con precios en USD.
 
+### 8.1 Columnas y restricciones (modelo cerrado en Sprint 2, H10.1)
+
+| Tabla | Columnas | Restricciones |
+| --- | --- | --- |
+| `users` | `id`, `nombre`, `email`, `password_hash`, `rol`, `creado_en` | PK `id`; `UNIQUE (email)`; `CHECK rol IN ('huesped', 'anfitrion', 'admin')`; `NOT NULL` en `nombre`, `email`, `password_hash` |
+| `listings` | `id`, `host_id`, `titulo`, `descripcion`, `ciudad`, `latitud`, `longitud`, `precio_noche`, `capacidad_huespedes`, `creado_en` | PK `id`; FK `host_id → users.id`; `CHECK precio_noche > 0`; `CHECK capacidad_huespedes > 0`; `NOT NULL` en `titulo`, `ciudad`, `precio_noche`, `capacidad_huespedes` |
+| `bookings` | `id`, `listing_id`, `guest_id`, `fecha_entrada`, `fecha_salida`, `huespedes`, `total`, `estado`, `creado_en` | PK `id`; FK `listing_id → listings.id`, `guest_id → users.id`; `CHECK fecha_salida > fecha_entrada`; `CHECK huespedes > 0`; `CHECK total >= 0`; `CHECK estado IN ('pendiente', 'confirmada', 'cancelada')` |
+| `reviews` | `id`, `listing_id`, `guest_id`, `puntuacion`, `comentario`, `creado_en` | PK `id`; FK `listing_id → listings.id`, `guest_id → users.id`; `CHECK puntuacion BETWEEN 1 AND 5`; `UNIQUE (listing_id, guest_id)` |
+| `favorites` | `guest_id`, `listing_id`, `creado_en` | PK compuesta `(guest_id, listing_id)`; FK `guest_id → users.id`, `listing_id → listings.id` |
+| `amenities` | `id`, `nombre` | PK `id`; `UNIQUE (nombre)`; `NOT NULL` en `nombre` |
+| `listing_amenities` | `listing_id`, `amenity_id` | PK compuesta `(listing_id, amenity_id)`; FK `listing_id → listings.id`, `amenity_id → amenities.id` |
+
+Relaciones: `users` 1:N `listings` (anfitrión publica), `users` 1:N `bookings` (huésped reserva), `users` 1:N `reviews`, `listings` 1:N `bookings` y 1:N `reviews`; N:N `users` ↔ `listings` vía `favorites` y N:N `listings` ↔ `amenities` vía `listing_amenities`. Este modelo es el que implementan las migraciones de H10.2.
+
 ## 9. Reto técnico distintivo
 
 **Filtro por rango de fechas (intervalos) + mapa (H9.1).**
