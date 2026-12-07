@@ -44,6 +44,14 @@ export function createListingRepository(pool: Pool) {
       return rows.map(toListing);
     },
 
+    async listForExport(limit = 500, offset = 0): Promise<Listing[]> {
+      const { rows } = await pool.query<ListingRow>(
+        `SELECT ${COLUMNS} FROM listings ORDER BY id ASC LIMIT $1 OFFSET $2`,
+        [limit, offset],
+      );
+      return rows.map(toListing);
+    },
+
     async findById(id: number): Promise<Listing | null> {
       const { rows } = await pool.query<ListingRow>(`SELECT ${COLUMNS} FROM listings WHERE id = $1`, [id]);
       const row = rows[0];
