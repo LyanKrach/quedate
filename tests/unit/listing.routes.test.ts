@@ -30,6 +30,9 @@ function createFakeRepo(initial: Listing[] = []): ListingRepository {
     async list(limit = 50, offset = 0) {
       return store.slice(offset, offset + limit);
     },
+    async listForExport(limit = 500, offset = 0) {
+      return [...store].sort((a, b) => a.id - b.id).slice(offset, offset + limit);
+    },
     async findById(id) {
       return store.find((item) => item.id === id) ?? null;
     },
