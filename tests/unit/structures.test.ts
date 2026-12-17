@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { DoublyLinkedList } from '../../src/shared/structures/linked-list.ts';
 import { Queue } from '../../src/shared/structures/queue.ts';
+import { HashTable } from '../../src/shared/structures/hash-table.ts';
 
 describe('DoublyLinkedList (H3.1)', () => {
   it('empieza vacía y agrega al inicio y al final', () => {
@@ -150,8 +151,72 @@ describe('Queue (H3.3)', () => {
 });
 
 describe('HashTable (H3.4)', () => {
-  it.todo('set y get guardan y recuperan por clave');
-  it.todo('resuelve colisiones sin perder datos');
-  it.todo('crece (rehash) al superar el factor de carga');
-  it.todo('busca en tiempo constante promedio con 10.000 claves');
+  it('empieza vacía y reporta correctamente claves ausentes', () => {
+    const table = new HashTable<number>();
+    expect(table.get('missing')).toBeUndefined();
+    expect(table.has('missing')).toBe(false);
+    expect(table.delete('missing')).toBe(false);
+    expect(table.size).toBe(0);
+  });
+
+  it('guarda y recupera valores por clave', () => {
+    const table = new HashTable<string>();
+    table.set('listing-1', 'Apartamento');
+    expect(table.get('listing-1')).toBe('Apartamento');
+    expect(table.has('listing-1')).toBe(true);
+    expect(table.size).toBe(1);
+  });
+
+  it('actualiza claves repetidas sin incrementar size', () => {
+    const table = new HashTable<number>();
+    table.set('listing-1', 80);
+    table.set('listing-1', 120);
+    expect(table.get('listing-1')).toBe(120);
+    expect(table.size).toBe(1);
+  });
+
+  it('elimina solo la clave indicada', () => {
+    const table = new HashTable<string>();
+    table.set('first', 'uno');
+    table.set('second', 'dos');
+
+    expect(table.delete('first')).toBe(true);
+    expect(table.has('first')).toBe(false);
+    expect(table.get('second')).toBe('dos');
+    expect(table.size).toBe(1);
+  });
+
+  it('resuelve colisiones por encadenamiento', () => {
+    const table = new HashTable<number>();
+    table.set('a', 1);
+    table.set('q', 2);
+
+    expect(table.get('a')).toBe(1);
+    expect(table.get('q')).toBe(2);
+    expect(table.size).toBe(2);
+  });
+
+  it('rehash conserva los valores al superar el factor de carga', () => {
+    const table = new HashTable<number>();
+    for (let value = 0; value < 13; value++) {
+      table.set(`key-${value}`, value);
+    }
+
+    for (let value = 0; value < 13; value++) {
+      expect(table.get(`key-${value}`)).toBe(value);
+    }
+    expect(table.size).toBe(13);
+  });
+
+  it('inserta y encuentra 10.000 claves', () => {
+    const table = new HashTable<number>();
+    for (let value = 0; value < 10_000; value++) {
+      table.set(`listing-${value}`, value);
+    }
+
+    for (let value = 0; value < 10_000; value++) {
+      expect(table.get(`listing-${value}`)).toBe(value);
+    }
+    expect(table.size).toBe(10_000);
+  });
 });
