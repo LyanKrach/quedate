@@ -132,6 +132,14 @@ button.link {
   border-bottom: 1px solid var(--border);
 }
 
+.favorite-toggle {
+  margin-left: auto;
+}
+
+.favorite-toggle[aria-pressed='true'] {
+  background: var(--danger);
+}
+
 .site-footer {
   color: var(--muted);
   font-size: 0.875rem;
